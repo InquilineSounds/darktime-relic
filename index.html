@@ -70,14 +70,19 @@
 
           <!-- RIGHT COLUMN: DOWNLOAD & BANDCAMP CARD -->
           <div class="col-redemption">
-            <div class="redemption-card">
-              <div class="card-sub">RUN OF 100</div>
+            <div class="redemption-card" id="redemption-card">
+              <div class="card-sub" id="relic-edition">RUN OF 100</div>
+              <div class="relic-code" id="relic-code" hidden></div>
+              <button type="button" id="copy-code-btn" class="copy-code-btn" hidden>COPY CODE</button>
               <a
+                id="claim-link"
                 class="claim-link"
-                href="GETMUSIC_URL_PLACEHOLDER"
+                href="https://inquiline.bandcamp.com/yum"
                 target="_blank"
                 rel="noopener noreferrer"
-              >CLAIM DOWNLOAD</a>
+                hidden
+              >REDEEM ON BANDCAMP &#x2197;</a>
+              <div class="relic-status" id="relic-status" hidden></div>
               <button
                 type="button"
                 id="bandcamp-toggle"

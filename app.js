@@ -35,6 +35,11 @@
     }
   ];
 
+  const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbx3G4cXbejRN8QIFhmky_JmvBZpBirjH6SBAF66pb8GnKkPBO6178_6XsUhFu7Qn08q/exec';
+  const STORAGE_KEY = 'darktime_claimed_relic';
+  const BANDCAMP_YUM_URL = 'https://inquiline.bandcamp.com/yum';
+  const BANDCAMP_RELEASE_URL = 'https://inquiline.bandcamp.com/';
+
   // Visual order in tray (non-sequential so placement feels deliberate)
   const TRAY_ORDER = [3, 1, 4, 0, 2];
   const BEAT_PACE_MS = 4500;
@@ -61,6 +66,11 @@
   const bandcampToggle = document.getElementById('bandcamp-toggle');
   const bandcampSlot = document.getElementById('bandcamp-slot');
   const bandcampIframe = document.getElementById('bandcamp-iframe');
+  const relicEdition = document.getElementById('relic-edition');
+  const relicCodeEl = document.getElementById('relic-code');
+  const copyCodeBtn = document.getElementById('copy-code-btn');
+  const claimLink = document.getElementById('claim-link');
+  const relicStatusEl = document.getElementById('relic-status');
 
   const volTrack = document.getElementById('vol-track');
   const volThumb = document.getElementById('vol-thumb');
@@ -549,6 +559,7 @@
       // Replace text with Matrix-style typing animation; roll marquee once in place
       typeMatrixText('Darktime, the new album from Inq\u00fciline drops 12/21/2026', () => {
         postPuzzleTier.hidden = false;
+        claimRelicCode();
       });
     }, 5700);
   }
@@ -748,7 +759,116 @@
     updateUI(0.92);
   }
 
+  function readStoredClaim() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.success && parsed.code) {
+        return parsed;
+      }
+    } catch (_) {
+      // Ignore storage read/parse failures
+    }
+    return null;
+  }
+
+  function writeStoredClaim(data) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {
+      // Ignore storage quota/privacy mode failures
+    }
+  }
+
+  function renderClaimedRelic(data) {
+    const total = data.totalEdition || 100;
+    const copyNum = data.copyNumber != null ? data.copyNumber : '?';
+    relicEdition.textContent = `copy number ${copyNum} of ${total}`;
+    relicCodeEl.textContent = data.code;
+    relicCodeEl.hidden = false;
+    copyCodeBtn.hidden = false;
+    relicStatusEl.hidden = true;
+
+    claimLink.href = data.redeemUrl || BANDCAMP_YUM_URL;
+    claimLink.textContent = 'REDEEM ON BANDCAMP \u2197';
+    claimLink.hidden = false;
+  }
+
+  function renderExhaustedRelic() {
+    relicEdition.textContent = 'RUN OF 100 // COMPLETE';
+    relicCodeEl.hidden = true;
+    copyCodeBtn.hidden = true;
+    relicStatusEl.textContent = 'All 100 relic codes have been awakened.';
+    relicStatusEl.hidden = false;
+
+    claimLink.href = BANDCAMP_RELEASE_URL;
+    claimLink.textContent = 'HEAR DARKTIME ON BANDCAMP \u2197';
+    claimLink.hidden = false;
+  }
+
+  async function claimRelicCode() {
+    const saved = readStoredClaim();
+    if (saved) {
+      renderClaimedRelic(saved);
+      return;
+    }
+
+    relicStatusEl.textContent = 'SUMMONING CODE...';
+    relicStatusEl.hidden = false;
+
+    try {
+      // Simple GET with no custom headers to avoid CORS preflight on Apps Script
+      const res = await fetch(ENDPOINT_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      if (data && data.success && data.code) {
+        writeStoredClaim(data);
+        renderClaimedRelic(data);
+      } else if (data && data.exhausted) {
+        renderExhaustedRelic();
+      } else {
+        throw new Error('Unexpected response');
+      }
+    } catch (_) {
+      relicStatusEl.textContent = 'Signal lost. Visit Bandcamp to hear Darktime.';
+      relicStatusEl.hidden = false;
+      claimLink.href = BANDCAMP_RELEASE_URL;
+      claimLink.textContent = 'BANDCAMP \u2197';
+      claimLink.hidden = false;
+    }
+  }
+
   function initBandcampToggle() {
+    copyCodeBtn.addEventListener('click', async () => {
+      const code = relicCodeEl.textContent.trim();
+      if (!code) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        copyCodeBtn.textContent = 'COPIED';
+        copyCodeBtn.classList.add('is-copied');
+        setTimeout(() => {
+          copyCodeBtn.textContent = 'COPY CODE';
+          copyCodeBtn.classList.remove('is-copied');
+        }, 2000);
+      } catch (_) {
+        copyCodeBtn.textContent = 'SELECT CODE';
+      }
+    });
+
     bandcampToggle.addEventListener('click', () => {
       const isOpen = bandcampSlot.hidden;
       bandcampSlot.hidden = !isOpen;

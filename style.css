@@ -533,14 +533,54 @@ body {
 }
 
 .card-sub {
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   opacity: 0.85;
 }
 
+.relic-code {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 5px 6px;
+  border: 1px dashed var(--ink);
+  text-align: center;
+  user-select: text;
+  -webkit-user-select: text;
+  word-break: break-all;
+}
+
+.copy-code-btn {
+  width: 100%;
+  padding: 5px 8px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.copy-code-btn:hover,
+.copy-code-btn:active,
+.copy-code-btn.is-copied {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.relic-status {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
 .claim-link {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-decoration: underline;
   text-underline-offset: 3px;
