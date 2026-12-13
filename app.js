@@ -67,9 +67,7 @@
   const bandcampSlot = document.getElementById('bandcamp-slot');
   const bandcampIframe = document.getElementById('bandcamp-iframe');
   const relicEdition = document.getElementById('relic-edition');
-  const relicCodeEl = document.getElementById('relic-code');
-  const copyCodeBtn = document.getElementById('copy-code-btn');
-  const claimLink = document.getElementById('claim-link');
+  const downloadNowBtn = document.getElementById('download-now-btn');
   const relicStatusEl = document.getElementById('relic-status');
 
   const volTrack = document.getElementById('vol-track');
@@ -759,6 +757,8 @@
     updateUI(0.92);
   }
 
+  let peekedRelic = null;
+
   function readStoredClaim() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -781,51 +781,53 @@
     }
   }
 
-  function renderClaimedRelic(data) {
+  function buildYumUrl(data) {
+    const base = data.redeemUrl || BANDCAMP_YUM_URL;
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}code=${encodeURIComponent(data.code)}`;
+  }
+
+  function renderDownloadReady(data, alreadyClaimed) {
     const total = data.totalEdition || 100;
     const copyNum = data.copyNumber != null ? data.copyNumber : '?';
     relicEdition.textContent = `copy number ${copyNum} of ${total}`;
-    relicCodeEl.textContent = data.code;
-    relicCodeEl.hidden = false;
-    copyCodeBtn.hidden = false;
     relicStatusEl.hidden = true;
 
-    claimLink.href = data.redeemUrl || BANDCAMP_YUM_URL;
-    claimLink.textContent = 'REDEEM ON BANDCAMP \u2197';
-    claimLink.hidden = false;
+    downloadNowBtn.href = buildYumUrl(data);
+    downloadNowBtn.textContent = 'DOWNLOAD NOW';
+    downloadNowBtn.hidden = false;
+    peekedRelic = alreadyClaimed ? null : data;
   }
 
   function renderExhaustedRelic() {
     relicEdition.textContent = 'RUN OF 100 // COMPLETE';
-    relicCodeEl.hidden = true;
-    copyCodeBtn.hidden = true;
     relicStatusEl.textContent = 'All 100 relic codes have been awakened.';
     relicStatusEl.hidden = false;
 
-    claimLink.href = BANDCAMP_RELEASE_URL;
-    claimLink.textContent = 'HEAR DARKTIME ON BANDCAMP \u2197';
-    claimLink.hidden = false;
+    downloadNowBtn.href = BANDCAMP_RELEASE_URL;
+    downloadNowBtn.textContent = 'HEAR DARKTIME \u2197';
+    downloadNowBtn.hidden = false;
+    peekedRelic = null;
   }
 
   async function claimRelicCode() {
     const saved = readStoredClaim();
     if (saved) {
-      renderClaimedRelic(saved);
+      renderDownloadReady(saved, true);
       return;
     }
 
-    relicStatusEl.textContent = 'SUMMONING CODE...';
+    relicStatusEl.textContent = 'LOCATING COPY...';
     relicStatusEl.hidden = false;
 
     try {
-      // Simple GET with no custom headers to avoid CORS preflight on Apps Script
-      const res = await fetch(ENDPOINT_URL);
+      // Peek next available copy number + code without expending it yet
+      const res = await fetch(`${ENDPOINT_URL}?action=peek`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
 
       if (data && data.success && data.code) {
-        writeStoredClaim(data);
-        renderClaimedRelic(data);
+        renderDownloadReady(data, false);
       } else if (data && data.exhausted) {
         renderExhaustedRelic();
       } else {
@@ -834,39 +836,22 @@
     } catch (_) {
       relicStatusEl.textContent = 'Signal lost. Visit Bandcamp to hear Darktime.';
       relicStatusEl.hidden = false;
-      claimLink.href = BANDCAMP_RELEASE_URL;
-      claimLink.textContent = 'BANDCAMP \u2197';
-      claimLink.hidden = false;
+      downloadNowBtn.href = BANDCAMP_RELEASE_URL;
+      downloadNowBtn.textContent = 'BANDCAMP \u2197';
+      downloadNowBtn.hidden = false;
     }
   }
 
   function initBandcampToggle() {
-    copyCodeBtn.addEventListener('click', async () => {
-      const code = relicCodeEl.textContent.trim();
-      if (!code) return;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(code);
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = code;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-        copyCodeBtn.textContent = 'COPIED';
-        copyCodeBtn.classList.add('is-copied');
-        setTimeout(() => {
-          copyCodeBtn.textContent = 'COPY CODE';
-          copyCodeBtn.classList.remove('is-copied');
-        }, 2000);
-      } catch (_) {
-        copyCodeBtn.textContent = 'SELECT CODE';
-      }
+    downloadNowBtn.addEventListener('click', () => {
+      if (!peekedRelic) return;
+      const toClaim = peekedRelic;
+      peekedRelic = null;
+      writeStoredClaim(toClaim);
+      // Mark the code expended only when the user actually clicks Download Now
+      fetch(`${ENDPOINT_URL}?action=claim&code=${encodeURIComponent(toClaim.code)}`, {
+        keepalive: true,
+      }).catch(() => {});
     });
 
     bandcampToggle.addEventListener('click', () => {

@@ -538,35 +538,26 @@ body {
   opacity: 0.85;
 }
 
-.relic-code {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 5px 6px;
-  border: 1px dashed var(--ink);
-  text-align: center;
-  user-select: text;
-  -webkit-user-select: text;
-  word-break: break-all;
-}
-
-.copy-code-btn {
+.download-now-btn {
+  display: block;
   width: 100%;
-  padding: 5px 8px;
+  padding: 7px 8px;
   background: var(--bg);
   color: var(--ink);
   border: 2px solid var(--ink);
   font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.copy-code-btn:hover,
-.copy-code-btn:active,
-.copy-code-btn.is-copied {
+.download-now-btn:hover,
+.download-now-btn:active {
   background: var(--ink);
   color: var(--bg);
 }
