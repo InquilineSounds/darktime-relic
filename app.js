@@ -123,7 +123,7 @@
       unmuteBtn.hidden = true;
       setShardAwake(-1);
       isNextShardReady = false;
-      showCue('DRUMS AWAKE', 3000);
+      showCue('THE PULSE AWAKENS', 3000);
       setTimeout(() => {
         if (activeUnlockIndex === 0 && !completed) {
           isNextShardReady = true;
@@ -476,9 +476,11 @@
 
     window.DarktimeAudio.fadeInStem(shard.stemKey, 1.15);
 
-    // Mini-tutorial after first shard locks so they know shards can be toggled
+    // Reminders during initial placement so they know locked shards can be toggled on/off
     if (shard.id === 0) {
       showCue('TAP A LOCKED SHARD TO MUTE / UNMUTE', 3800);
+    } else if (shard.id === 2 || shard.id === 3) {
+      showCue('TAP ANY LOCKED SHARD TO TURN IT ON / OFF', 3600);
     }
 
     activeUnlockIndex += 1;
@@ -849,9 +851,8 @@
       peekedRelic = null;
       writeStoredClaim(toClaim);
       // Mark the code expended only when the user actually clicks Download Now
-      fetch(`${ENDPOINT_URL}?action=claim&code=${encodeURIComponent(toClaim.code)}`, {
-        keepalive: true,
-      }).catch(() => {});
+      // (omit keepalive:true so browsers follow Apps Script's 302 redirect cleanly)
+      fetch(`${ENDPOINT_URL}?action=claim&code=${encodeURIComponent(toClaim.code)}`).catch(() => {});
     });
 
     bandcampToggle.addEventListener('click', () => {
